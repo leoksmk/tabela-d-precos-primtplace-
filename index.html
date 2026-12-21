@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Balcão da gráfica</title>
+<meta name="claude:search" content="App de balcão para gráfica rápida: tabela de preços de cópias, impressões, fotos, banners, adesivos, plotagem, cartões, encadernação, corte por folha e plastificação, e itens que o próprio atendente cadastra. O atendente toca nos itens, ajusta quantidades e medidas, e o app soma o orçamento e monta o texto para enviar ao cliente. Visual preto e amarelo, feito para celular.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Balcão">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f2ec,#0f0f0f);--card:light-dark(#fff,#1b1b1b);--ink:light-dark(#111,#f3f3f0);--mute:light-dark(#5d5a52,#a8a59c);--line:light-dark(#e2ded3,#2c2c2c);--y:#f5c518;--yink:#111;--red:#d8342a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:Outfit,system-ui,sans-serif;margin:0;line-height:1.05}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:#111;color:#f3f3f0;padding:calc(14px + env(safe-area-inset-top)) 16px 12px;position:sticky;top:0;z-index:5}
+.top{display:flex;align-items:center;gap:10px;max-width:760px;margin:auto}
+.top h1{font-size:26px;flex:1}.top h1 b{color:var(--y)}
+.ib{height:44px;padding:0 14px;border-radius:12px;background:#262626;color:#f3f3f0;font-weight:600;font-size:14px}
+.ib.on{background:var(--y);color:var(--yink)}
+#q{display:block;width:100%;max-width:760px;margin:10px auto 0;height:44px;border-radius:12px;border:0;padding:0 14px;background:#262626;color:#fff;font-size:16px}
+#q::placeholder{color:#9a978f}
+nav{display:flex;gap:8px;overflow-x:auto;padding:10px 16px;max-width:760px;margin:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav button{flex:none;height:38px;padding:0 14px;border-radius:19px;background:var(--card);border:1px solid var(--line);font-size:14px;font-weight:500}
+nav button.on{background:var(--y);color:var(--yink);border-color:var(--y);font-weight:600}
+</style>
+<header>
+  <div class="top"><h1>Balcão <b>R$</b></h1><button class="ib" id="bEdit">Editar preços</button><button class="ib" id="bHist">Salvos</button></div>
+  <input id="q" type="search" placeholder="Buscar item (ex.: A4 color, lona, wire-o)" autocomplete="off">
+</header>
+<nav id="cats"></nav>
+
+<style>
+main{max-width:760px;margin:auto;padding:0 16px}
+.sec{margin:14px 0 6px;display:flex;align-items:baseline;gap:8px}
+.sec h2{font-size:20px}.sec small{color:var(--mute);font-size:13px}
+.note{font-size:13px;color:var(--mute);margin:0 0 8px}
+.it{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 10px 10px 14px;margin-bottom:8px}
+.it.has{border-color:var(--y);box-shadow:inset 4px 0 0 var(--y)}
+.nm{flex:1}.nm div{font-weight:500}.nm span{font-size:13px;color:var(--mute)}
+.pr{font-family:Outfit;font-weight:600;font-size:17px;white-space:nowrap}
+.pr.c{font-size:12px;background:var(--red);color:#fff;padding:3px 8px;border-radius:6px;font-family:Inter}
+.qty{display:flex;align-items:center;gap:2px}
+.qty button{width:44px;height:44px;border-radius:12px;background:var(--bg);font-size:22px;font-weight:600}
+.qty .add{background:var(--y);color:var(--yink)}
+.qty output{min-width:30px;text-align:center;font-weight:600}
+.pe{width:92px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 8px;text-align:right;font-size:16px}
+.empty{color:var(--mute);text-align:center;padding:30px 0}
+.custom{background:transparent;border:2px dashed var(--line);border-radius:14px;width:100%;height:52px;font-weight:600;color:var(--mute);margin:6px 0 20px}
+.sample{font-size:12px;color:var(--mute);margin:4px 0 0}
+</style>
+<main id="list"></main>
+
+<style>
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#111;color:#f3f3f0;padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+.bar>div{max-width:760px;margin:auto;display:flex;align-items:center;gap:12px}
+.bar .t{flex:1}.bar .t span{font-size:13px;color:#b9b6ad;display:block}.bar .t b{font-family:Outfit;font-size:28px}
+.bar button{height:52px;padding:0 20px;border-radius:14px;background:var(--y);color:var(--yink);font-weight:700;font-size:16px}
+.bar button:disabled{opacity:.4}
+</style>
+<div class="bar"><div><div class="t"><span id="cnt">Nenhum item</span><b id="tot">R$ 0,00</b></div><button id="bOpen" disabled>Ver orçamento</button></div></div>
+
+<style>
+.sh{position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center}
+.sh.open{display:flex}
+.pn{background:var(--bg);width:100%;max-width:760px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 16px calc(20px + env(safe-area-inset-bottom))}
+.ph{display:flex;align-items:center;gap:10px;margin-bottom:12px}.ph h2{flex:1;font-size:24px}
+.x{width:44px;height:44px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:22px}
+label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
+.f{width:100%;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 12px;font-size:16px}
+textarea.f{height:80px;padding:10px 12px;resize:vertical}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.ln{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.ln .nm span{display:block}.it .del,.ln .del{width:44px;height:44px;border-radius:12px;background:var(--card);color:var(--red);font-size:18px}
+.sum{display:flex;justify-content:space-between;padding:6px 0}.sum.big{font-family:Outfit;font-size:28px;font-weight:700;border-top:2px solid var(--ink);margin-top:6px;padding-top:10px}
+.acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:16px}
+.btn{height:52px;border-radius:14px;font-weight:700;background:var(--card);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;text-decoration:none;color:var(--ink)}
+.btn.y{background:var(--y);color:var(--yink);border-color:var(--y)}.btn.g{background:#1f9d55;color:#fff;border-color:#1f9d55}
+.btn.full{grid-column:1/-1}
+.toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:20;display:none;font-weight:600}
+.hs{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px;display:flex;gap:10px;align-items:center}
+.hs .nm span{display:block}
+</style>
+<div class="sh" id="shQ"><div class="pn">
+  <div class="ph"><h2>Orçamento</h2><button class="x" data-close>×</button></div>
+  <div class="row"><div><label for="cli">Cliente</label><input class="f" id="cli" placeholder="Nome"></div><div><label for="tel">WhatsApp</label><input class="f" id="tel" inputmode="tel" placeholder="11 99999-9999"></div></div>
+  <div id="lines"></div>
+  <div class="row"><div><label for="desc">Desconto (R$ ou %)</label><input class="f" id="desc" placeholder="ex.: 5 ou 10%"></div><div><label for="pag">Pagamento</label><select class="f" id="pag"><option>Pix</option><option>Dinheiro</option><option>Débito</option><option>Crédito</option></select></div></div>
+  <label for="obs">Observações</label><textarea class="f" id="obs" placeholder="Prazo, arquivo, acabamento..."></textarea>
+  <div id="sums"></div>
+  <div class="acts">
+    <button class="btn y" id="bCopy">Copiar texto</button>
+    <a class="btn g" id="bWa" href="#" target="_blank" rel="noopener">WhatsApp</a>
+    <button class="btn" id="bSave">Salvar</button>
+    <button class="btn" id="bNew">Novo cliente</button>
+  </div>
+</div></div>
+
+<div class="sh" id="shC"><div class="pn">
+  <div class="ph"><h2 id="cTitle">Item</h2><button class="x" data-close>×</button></div>
+  <div id="cBody"></div>
+  <div class="acts"><button class="btn y full" id="cOk">Adicionar</button></div>
+</div></div>
+
+<div class="sh" id="shH"><div class="pn">
+  <div class="ph"><h2>Orçamentos salvos</h2><button class="x" data-close>×</button></div>
+  <div id="hList"></div>
+  <p class="sample">Ficam salvos só neste aparelho.</p>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+// ===== Tabela (da foto do balcão). "m2": preço por m², "c": consultar =====
+const CATS=[
+ {id:'copias',n:'Cópias',it:[['A4 preto e branco',.7],['A3 preto e branco',2.5],['A4 colorida',2.2],['A3 colorida',6]]},
+ {id:'sulfite',n:'Impressão sulfite',it:[['A4 preto e branco',1.5],['A4 color',2.5],['A3 preto e branco',4],['A3 color',6.5]]},
+ {id:'couche',n:'Couché e offset',it:[['A4 115 g',3.5],['A4 150 g',4],['A4 300 g',6],['A3 115 g',7.5],['A3 150 g',9.5],['A3 300 g',12.5],['Super A3 150 g',13.5],['Super A3 300 g',18.5]]},
+ {id:'foto',n:'Foto',note:'Grandes quantidades têm valor diferenciado.',it:[['Foto 10x15',5],['Foto A4',15],['Polaroid','c'],['Foto A2',60],['Foto A1',90],['Foto A0',130]]},
+ {id:'banner',n:'Banner e faixa',note:'Preço por m². Informe largura e altura.',it:[['Lona (solvente)','m2',130],['Papel fotográfico (jato de tinta)','m2',130]]},
+ {id:'vinil',n:'Adesivo vinil',it:[['Só impressão · ½ metro',100],['Só impressão · 1 metro',130],['Só impressão · mínimo',60],['Só impressão · 1 metro vidro',150],['Com recorte · ½ metro',130],['Com recorte · 1 metro',150],['Com recorte · mínimo',80],['Com recorte · 1 metro vidro',200],['Laminado · ½ metro',150],['Laminado · 1 metro',200],['Só película · ½ metro',125],['Só película · 1 metro',150]]},
+ {id:'etiq',n:'Etiqueta',it:[['Etiqueta simples couché ou Pimaco',20]]},
+ {id:'plot',n:'Plotagem',note:'Plotagem com imagem tem valor diferenciado.',it:[['Plotagem A2 (color ou PB)',15],['Plotagem A1 (color ou PB)',16],['Plotagem A0 (color ou PB)',18],['Plotagem A0 extendido',20]]},
+ {id:'scan',n:'Digitalização',it:[['Scanner A4',2.5],['Scanner A3',5],['Scanner A2',15],['Scanner A1',16],['Scanner A0',18],['Scanner 2 m',20]]},
+ {id:'cartao',n:'Cartão de visita',it:[['Laser 50 un · frente',50],['Laser 50 un · frente e verso',70],['Laser 100 un · frente',70],['Laser 100 un · frente e verso',95],['Laminado 100 un · frente',130],['Laminado 100 un · frente e verso',150],['Gráfica 500 un (laminação e verniz local)',280],['Gráfica 1000 un (laminação e verniz local)',380]]},
+ {id:'encad',n:'Encadernação',it:[['Espiral A4',10],['Espiral A3',20],['Wire-o A4',15],['Wire-o A3',30],['Capa dura TCC',120],['Capa dura foto',150]]},
+ {id:'corte',n:'Corte',note:'R$ 1,00 por folha. Toque no + e informe quantas folhas.',it:[['Corte (por folha)','fol',1]]},
+ {id:'plast',n:'Plastificação',it:[['Plastificação documento',6],['Plastificação ½ folha',8],['Plastificação A4',10],['Plastificação A3',20]]},
+ {id:'cracha',n:'Crachá',it:[['Crachá plastificado',9.5],['Crachá PVC · frente',15],['Crachá PVC · frente e verso',18]]},
+ {id:'outros',n:'Outros',it:[['Arte / montagem (a partir de)',60],['Currículo',15],['Convites','c'],['Receituários','c'],['Cardápios','c'],['Placas em PVC','c'],['Carimbos','c']]}
+];
+let custom=[];try{custom=JSON.parse(localStorage.getItem('bal_custom')||'[]')}catch(e){}
+let ITEMS=[],byId={};
+function build(){ITEMS=[];CATS.forEach(c=>c.it.forEach((a,i)=>ITEMS.push({id:c.id+'-'+i,cat:c.id,n:a[0],m2:a[1]==='m2',fol:a[1]==='fol',c:a[1]==='c',p:(a[1]==='m2'||a[1]==='fol')?a[2]:a[1]==='c'?0:a[1]})));
+custom.forEach(u=>ITEMS.push({id:u.id,cat:u.cat,n:u.n,p:u.p,u:true}));byId=Object.fromEntries(ITEMS.map(i=>[i.id,i]))}
+build();
+const saveCustom=()=>{try{localStorage.setItem('bal_custom',JSON.stringify(custom))}catch(e){}build()};
+
+const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
+let over=LS('bal_prices')||{};             // preços editados
+let hist=LS('bal_hist')||[];
+let S={cart:[],cat:'all',q:'',edit:false}; // cart: {key,id,n,p,q,det}
+const $=i=>document.getElementById(i);
+const brl=v=>'R$ '+v.toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const price=it=>over[it.id]??it.p;
+const num=s=>parseFloat(String(s).replace(',','.'))||0;
+const toast=m=>{const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',1600)};
+
+function drawCats(){$('cats').innerHTML=[{id:'all',n:'Tudo'},...CATS].map(c=>`<button data-cat="${c.id}" class="${S.cat===c.id?'on':''}">${c.n}</button>`).join('')}
+const qtyIn=id=>S.cart.filter(l=>l.id===id).reduce((a,l)=>a+l.q,0);
+function drawList(){
+  const q=S.q.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const m=it=>!q||(it.n+' '+CATS.find(c=>c.id===it.cat).n).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q);
+  let h='';
+  CATS.filter(c=>S.cat==='all'||S.cat===c.id).forEach(c=>{
+    const its=ITEMS.filter(i=>i.cat===c.id&&m(i));if(!its.length)return;
+    h+=`<div class="sec"><h2>${c.n}</h2></div>`+(c.note?`<p class="note">${c.note}</p>`:'');
+    h+=its.map(it=>{const n=qtyIn(it.id);
+      const pr=S.edit&&!it.c?`<input class="pe" inputmode="decimal" data-pe="${it.id}" value="${price(it).toFixed(2).replace('.',',')}" aria-label="Preço ${esc(it.n)}">`
+        :it.c?`<span class="pr c">CONSULTAR</span>`:`<span class="pr">${brl(price(it))}${it.m2?'<small>/m²</small>':it.fol?'<small>/folha</small>':''}</span>`;
+      const ctl=S.edit?'':(it.c||it.m2||it.fol)?`<div class="qty"><button class="add" data-open="${it.id}" aria-label="Adicionar">+</button></div>`
+        :`<div class="qty">${n?`<button data-minus="${it.id}" aria-label="Menos">−</button><output>${n}</output>`:''}<button class="add" data-plus="${it.id}" aria-label="Mais">+</button></div>`;
+      const ud=S.edit&&it.u?`<button class="del" data-udel="${it.id}" aria-label="Apagar item">✕</button>`:'';
+      return `<div class="it ${n?'has':''}"><div class="nm"><div>${esc(it.n)}</div>${it.u&&!n?'<span>cadastrado por você</span>':''}${n&&(it.c||it.m2||it.fol)?`<span>${n} ${it.fol?'folha(s)':''} no orçamento</span>`:''}</div>${pr}${ctl}${ud}</div>`}).join('');
+  });
+  if(!h)h=`<p class="empty">Nada encontrado para “${esc(S.q)}”.</p>`;
+  if(!S.edit)h+=`<button class="custom" id="bCustom">+ Valor à parte (fora da tabela)</button>`;
+  else h+=`<p class="sample">Preços editados ficam salvos neste aparelho. <button class="btn" id="bReset" style="display:inline-flex;height:40px;padding:0 12px;margin-top:8px">Voltar à tabela original</button></p>`;
+  $('list').innerHTML=h;
+}
+const total=()=>{const sub=S.cart.reduce((a,l)=>a+l.p*l.q,0);const d=$('desc').value.trim();let ds=d.endsWith('%')?sub*num(d)/100:num(d);ds=Math.min(Math.max(ds,0),sub);return{sub,ds,tot:sub-ds}};
+function drawBar(){const n=S.cart.reduce((a,l)=>a+l.q,0);$('cnt').textContent=n?n+(n>1?' itens':' item'):'Nenhum item';$('tot').textContent=brl(total().tot);$('bOpen').disabled=!n}
+function drawQuote(){
+  $('lines').innerHTML=S.cart.length?S.cart.map((l,i)=>`<div class="ln"><div class="nm"><div>${esc(l.n)}</div><span>${l.det?esc(l.det)+' · ':''}${l.q} × ${brl(l.p)}</span></div><b>${brl(l.p*l.q)}</b><button class="del" data-del="${i}" aria-label="Remover">✕</button></div>`).join(''):'<p class="empty">Orçamento vazio.</p>';
+  const t=total();
+  $('sums').innerHTML=`<div class="sum"><span>Subtotal</span><span>${brl(t.sub)}</span></div>${t.ds?`<div class="sum"><span>Desconto</span><span>− ${brl(t.ds)}</span></div>`:''}<div class="sum big"><span>Total</span><span>${brl(t.tot)}</span></div>`;
+  const tel=$('tel').value.replace(/\D/g,'');$('bWa').href='https://wa.me/'+(tel?(tel.length<=11?'55':'')+tel:'')+'?text='+encodeURIComponent(text());
+}
+function text(){const t=total(),c=$('cli').value.trim(),o=$('obs').value.trim();
+  return [`*Orçamento*${c?' – '+c:''}`,new Date().toLocaleDateString('pt-BR'),'',...S.cart.map(l=>`• ${l.q}x ${l.n}${l.det?' ('+l.det+')':''} — ${brl(l.p*l.q)}`),'',`Subtotal: ${brl(t.sub)}`,...(t.ds?[`Desconto: −${brl(t.ds)}`]:[]),`*Total: ${brl(t.tot)}*`,`Pagamento: ${$('pag').value}`,...(o?['',o]:[])].join('\n')}
+function redraw(){drawCats();drawList();drawBar();if($('shQ').classList.contains('open'))drawQuote();snap()}
+const add=(id,n,p,q=1,det='')=>{const k=id+'|'+p+'|'+det;const l=S.cart.find(x=>x.key===k);if(l)l.q+=q;else S.cart.push({key:k,id,n,p,q,det});redraw()};
+const open=i=>{$(i).classList.add('open');document.body.style.overflow='hidden'};
+const close=e=>{e.classList.remove('open');if(!document.querySelector('.sh.open'))document.body.style.overflow=''};
+
+// item com medida / consultar / avulso
+let cCtx=null;
+function openCustom(it){cCtx=it;
+  if(it&&it.m2){$('cTitle').textContent=it.n;$('cBody').innerHTML=`<p class="note">${brl(price(it))} por m²</p><div class="row"><div><label for="cw">Largura (m)</label><input class="f" id="cw" inputmode="decimal" value="1"></div><div><label for="ch">Altura (m)</label><input class="f" id="ch" inputmode="decimal" value="1"></div></div><label for="cq">Quantidade</label><input class="f" id="cq" inputmode="numeric" value="1"><p class="note" id="cPrev" style="margin-top:10px"></p>`}
+  else if(it&&it.fol){$('cTitle').textContent='Corte';$('cBody').innerHTML=`<p class="note">${brl(price(it))} por folha</p><label for="cq">Quantas folhas?</label><input class="f" id="cq" inputmode="numeric" value="1"><p class="note" id="cPrev" style="margin-top:10px"></p>`}
+  else{$('cTitle').textContent=it?it.n:'Valor à parte';$('cBody').innerHTML=`${it?'':`<label for="cn">O que é</label><input class="f" id="cn" placeholder="ex.: 200 panfletos A5">`}<label for="cp">Valor unitário combinado (R$)</label><input class="f" id="cp" inputmode="decimal" placeholder="0,00"><label for="cq">Quantidade</label><input class="f" id="cq" inputmode="numeric" value="1">${it?'':`<label style="display:flex;gap:10px;align-items:center;font-size:15px;color:var(--ink);margin-top:14px;min-height:44px"><input type="checkbox" id="cSave" style="width:24px;height:24px;accent-color:var(--y)"> Cadastrar na tabela para usar de novo</label><div id="cCatW" style="display:none"><label for="cCat">Categoria</label><select class="f" id="cCat">${CATS.map(c=>`<option value="${c.id}" ${c.id==='outros'?'selected':''}>${c.n}</option>`).join('')}</select></div>`}`}
+  open('shC');prev();
+}
+function prev(){if(cCtx&&cCtx.fol&&$('cPrev')){const q=Math.max(0,parseInt($('cq').value)||0);$('cPrev').textContent=`${q} folha(s) → ${brl(q*price(cCtx))}`;return}if(cCtx&&cCtx.m2&&$('cPrev')){const a=num($('cw').value)*num($('ch').value);$('cPrev').textContent=`${a.toFixed(2).replace('.',',')} m² → ${brl(a*price(cCtx))} cada`}}
+$('cBody').addEventListener('input',prev);
+$('cBody').addEventListener('change',e=>{if(e.target.id==='cSave')$('cCatW').style.display=e.target.checked?'block':'none'});
+$('cOk').onclick=()=>{const q=Math.max(1,parseInt($('cq').value)||1);
+  if(cCtx&&cCtx.m2){const w=num($('cw').value),h=num($('ch').value);if(!(w>0&&h>0))return toast('Informe as medidas');const a=w*h;add(cCtx.id,cCtx.n,Math.round(a*price(cCtx)*100)/100,q,`${$('cw').value}×${$('ch').value} m = ${a.toFixed(2).replace('.',',')} m²`)}
+  else if(cCtx&&cCtx.fol){add(cCtx.id,cCtx.n,price(cCtx),q)}
+  else{const p=num($('cp').value);const n=cCtx?cCtx.n:($('cn').value.trim()||'Item avulso');if(!(p>0))return toast('Informe o valor');
+    if(!cCtx&&$('cSave')?.checked){if(!$('cn').value.trim())return toast('Diga o que é o item');const u={id:'u-'+Date.now(),cat:$('cCat').value,n,p};custom.push(u);saveCustom();add(u.id,n,p,q);close($('shC'));return toast('Cadastrado na tabela')}
+    add(cCtx?cCtx.id:'av-'+Date.now(),n,p,q)}
+  close($('shC'));toast('Adicionado')};
+
+document.addEventListener('click',e=>{const t=e.target.closest('button,[data-close]');if(!t)return;const d=t.dataset;
+  if(d.cat){S.cat=d.cat;redraw();scrollTo(0,0)}
+  else if(d.plus){const it=byId[d.plus];add(it.id,it.n,price(it))}
+  else if(d.minus){const l=[...S.cart].reverse().find(x=>x.id===d.minus);if(l){l.q--;if(!l.q)S.cart.splice(S.cart.indexOf(l),1)}redraw()}
+  else if(d.open)openCustom(byId[d.open]);
+  else if(d.del!==undefined){S.cart.splice(+d.del,1);redraw();if(!S.cart.length)close($('shQ'))}
+  else if(d.load!==undefined){const h=hist[+d.load];S.cart=JSON.parse(JSON.stringify(h.cart));$('cli').value=h.cli||'';$('tel').value=h.tel||'';$('desc').value=h.desc||'';$('obs').value=h.obs||'';$('pag').value=h.pag||'Pix';close($('shH'));redraw();open('shQ');drawQuote()}
+  else if(d.hdel!==undefined){hist.splice(+d.hdel,1);LS('bal_hist',hist);drawHist()}
+  else if('close' in d)close(t.closest('.sh'));
+  else if(d.udel){if(t.dataset.sure){custom=custom.filter(u=>u.id!==d.udel);delete over[d.udel];LS('bal_prices',over);saveCustom();redraw();toast('Item apagado')}else{t.dataset.sure=1;t.textContent='Apagar?';t.style.width='auto';t.style.padding='0 10px';setTimeout(()=>{if(t.isConnected){delete t.dataset.sure;t.textContent='✕';t.style.width='';t.style.padding=''}},3000)}}
+  else if(t.id==='bCustom')openCustom(null);
+  else if(t.id==='bReset'){over={};LS('bal_prices',over);redraw();toast('Tabela original restaurada')}
+});
+document.querySelectorAll('.sh').forEach(s=>s.addEventListener('click',e=>{if(e.target===s)close(s)}));
+$('list').addEventListener('change',e=>{const id=e.target.dataset.pe;if(!id)return;const v=num(e.target.value);if(v>0){over[id]=v;LS('bal_prices',over);toast('Preço salvo')}});
+$('q').addEventListener('input',e=>{S.q=e.target.value;if(S.q)S.cat='all';redraw()});
+$('bEdit').onclick=()=>{S.edit=!S.edit;$('bEdit').classList.toggle('on',S.edit);$('bEdit').textContent=S.edit?'Pronto':'Editar preços';redraw()};
+$('bOpen').onclick=()=>{drawQuote();open('shQ')};
+['cli','tel','desc','obs','pag'].forEach(i=>$(i).addEventListener('input',()=>{drawQuote();drawBar();snap()}));
+$('bCopy').onclick=async()=>{try{await navigator.clipboard.writeText(text());toast('Texto copiado')}catch(e){toast('Não deu para copiar')}};
+$('bSave').onclick=()=>{hist.unshift({t:Date.now(),cli:$('cli').value,tel:$('tel').value,desc:$('desc').value,obs:$('obs').value,pag:$('pag').value,cart:S.cart,tot:total().tot});hist=hist.slice(0,100);LS('bal_hist',hist);toast('Orçamento salvo')};
+$('bNew').onclick=()=>{S.cart=[];['cli','tel','desc','obs'].forEach(i=>$(i).value='');$('pag').value='Pix';close($('shQ'));redraw();toast('Pronto para o próximo')};
+function drawHist(){$('hList').innerHTML=hist.length?hist.map((h,i)=>`<div class="hs"><div class="nm"><div>${esc(h.cli||'Sem nome')}</div><span>${new Date(h.t).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})} · ${brl(h.tot)}</span></div><button class="btn" style="height:44px;padding:0 12px" data-load="${i}">Abrir</button><button class="x" data-hdel="${i}" aria-label="Apagar">✕</button></div>`).join(''):'<p class="empty">Nenhum orçamento salvo ainda.</p>'}
+$('bHist').onclick=()=>{drawHist();open('shH')};
+
+// mantém o orçamento aberto se a página recarregar
+const hot=self.claude?.hot;
+function snap(){hot?.snapshot?.(()=>({cart:S.cart,f:Object.fromEntries(['cli','tel','desc','obs','pag'].map(i=>[i,$(i).value]))}))}
+const start=d=>{if(d&&d.cart){S.cart=d.cart;Object.entries(d.f||{}).forEach(([k,v])=>$(k)&&($(k).value=v))}redraw()};
+hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script>
+</body>
+</html>
